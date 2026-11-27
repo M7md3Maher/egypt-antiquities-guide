@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4efec">
+<title>Egypt Explorer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Egypt Explorer">
+<link rel="stylesheet" href="main.css">
+<script>
+  // Standalone runtime bridge for the Egypt Explorer app.
+  // The app expects window.instinctFile from its host; here it is backed by the URL hash and localStorage.
+  (function () {
+    var PREFIX = 'egypt-explorer:';
+    window.instinctFile = Object.freeze({
+      initialRoute: decodeURIComponent(location.hash.slice(1) || '/'),
+      route: function (path) {
+        if (typeof path !== 'string' || path.charAt(0) !== '/' || path.slice(0, 2) === '//') return;
+        if (('#' + path) === location.hash) return;
+        history.replaceState(null, '', '#' + path);
+      },
+      asset: function (name) { return name; },
+      request: function (method, params) {
+        try {
+          if (method === 'local.read') {
+            var v = localStorage.getItem(PREFIX + params.key);
+            return Promise.resolve(v == null ? { status: 'saved' } : { status: 'saved', value: v });
+          }
+          if (method === 'local.write') {
+            localStorage.setItem(PREFIX + params.key, params.value);
+            return Promise.resolve({ status: 'saved' });
+          }
+        } catch (e) {
+          return Promise.resolve({ status: 'unavailable' });
+        }
+        return Promise.resolve({ status: 'unavailable' });
+      }
+    });
+  })();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script src="main.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
